@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>硬件定时器定时时间计算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            secondary: '#36CFC9',
+            neutral: '#F5F7FA',
+            dark: '#1D2129',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      }
+      .input-focus {
+        @apply focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none;
+      }
+      .bg-overlay {
+        background-color: rgba(255, 255, 255, 0.92); /* 半透明白色叠加层，保证内容可读 */
+      }
+    }
+  </style>
+
+  <!-- 背景样式 -->
+  <style>
+    body {
+      /* 科技感壁纸背景，使用免费CDN资源，避免版权问题 */
+      background-image: url('https://lsky-pro.ldynas.top/uploads/2025/03/13/67d27a9a6c276.jpg'); 
+      background-size: cover; /* 背景图片自适应屏幕大小 */
+      background-position: center; /* 背景图片居中显示 */
+      background-repeat: no-repeat; /* 背景图片不重复 */
+      background-attachment: fixed; /* 滚动时背景固定 */
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-dark">
+  <!-- 页面容器：添加半透明背景层 -->
+  <div class="container mx-auto px-4 py-8 max-w-5xl bg-overlay rounded-2xl p-6 md:p-8">
+    <!-- 标题区域 -->
+    <header class="mb-10 text-center">
+      <h1 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-primary mb-3">
+        <i class="fa fa-clock-o mr-2"></i>硬件定时器定时时间计算器
+      </h1>
+      <p class="text-gray-600 max-w-2xl mx-auto">
+        用于计算嵌入式系统中硬件定时器的定时时间，支持输入定时器时钟、PSC、ARR、时钟分频和RCR值
+      </p>
+    </header>
+    
+    <!-- 主要内容区 -->
+    <main class="grid md:grid-cols-12 gap-8">
+      <!-- 输入区域：增加背景不透明度，提升层次感 -->
+      <section class="md:col-span-7 bg-white/95 rounded-xl p-6 card-shadow">
+        <h2 class="text-xl font-semibold mb-5 flex items-center">
+          <i class="fa fa-sliders mr-2 text-primary"></i>输入参数
+        </h2>
+        
+        <form id="calculatorForm" class="space-y-5">
+          <!-- 定时器时钟输入 -->
+          <div class="form-group">
+            <label for="clockFreq" class="block text-gray-700 mb-2 font-medium">
+              定时器时钟频率 (MHz)
+            </label>
+            <div class="relative">
+              <input 
+                type="number" 
+                id="clockFreq" 
+                min="0.01" 
+                step="0.01" 
+                value="72" 
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus transition-all"
+              >
+              <div class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
+                MHz
+              </div>
+            </div>
+          </div>
+          
+          <!-- PSC寄存器输入 -->
+          <div class="form-group">
+            <label for="psc" class="block text-gray-700 mb-2 font-medium">
+              PSC寄存器值
+            </label>
+            <input 
+              type="number" 
+              id="psc" 
+              min="0" 
+              max="65535" 
+              value="7199" 
+              required
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus transition-all"
+            >
+            <p class="text-xs text-gray-500 mt-1">预分频器值，范围：0-65535</p>
+          </div>
+          
+          <!-- ARR寄存器输入 -->
+          <div class="form-group">
+            <label for="arr" class="block text-gray-700 mb-2 font-medium">
+              ARR寄存器值
+            </label>
+            <input 
+              type="number" 
+              id="arr" 
+              min="0" 
+              max="65535" 
+              value="9999" 
+              required
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus transition-all"
+            >
+            <p class="text-xs text-gray-500 mt-1">自动重装载值，范围：0-65535</p>
+          </div>
+          
+          <!-- 时钟分频选择 -->
+          <div class="form-group">
+            <label for="clockDiv" class="block text-gray-700 mb-2 font-medium">
+              Internal Clock Division
+            </label>
+            <select 
+              id="clockDiv" 
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus transition-all appearance-none bg-white"
+            >
+              <option value="1">1 (不分频)</option>
+              <option value="2">2 (2分频)</option>
+              <option value="4">4 (4分频)</option>
+            </select>
+          </div>
+          
+          <!-- RCR输入 -->
+          <div class="form-group">
+            <label for="rcr" class="block text-gray-700 mb-2 font-medium">
+              RCR寄存器值
+            </label>
+            <input 
+              type="number" 
+              id="rcr" 
+              min="0" 
+              max="255" 
+              value="0" 
+              required
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus transition-all"
+            >
+            <p class="text-xs text-gray-500 mt-1">重复计数器值，范围：0-255</p>
+          </div>
+          
+          <!-- 计算按钮 -->
+          <div class="pt-3">
+            <button 
+              type="submit" 
+              class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg transition-all flex items-center justify-center"
+            >
+              <i class="fa fa-calculator mr-2"></i>计算定时时间
+            </button>
+          </div>
+        </form>
+      </section>
+      
+      <!-- 结果显示区域：增加背景不透明度 -->
+      <section class="md:col-span-5 bg-white/95 rounded-xl p-6 card-shadow">
+        <h2 class="text-xl font-semibold mb-5 flex items-center">
+          <i class="fa fa-bar-chart mr-2 text-primary"></i>计算结果
+        </h2>
+        
+        <div id="resultArea" class="space-y-6">
+          <!-- 结果显示 -->
+          <div class="result-card p-5 bg-neutral/90 rounded-lg">
+            <h3 class="text-gray-600 text-sm mb-2">定时时间</h3>
+            <div class="flex items-baseline">
+              <span id="timeResult" class="text-3xl font-bold text-primary">--</span>
+              <span id="timeUnit" class="ml-2 text-lg text-gray-600">秒</span>
+            </div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-sm">
+              <div class="bg-white/90 p-2 rounded text-center">
+                <div class="text-gray-500">毫秒(ms)</div>
+                <div id="msResult" class="font-medium">--</div>
+              </div>
+              <div class="bg-white/90 p-2 rounded text-center">
+                <div class="text-gray-500">微秒(μs)</div>
+                <div id="usResult" class="font-medium">--</div>
+              </div>
+              <div class="bg-white/90 p-2 rounded text-center">
+                <div class="text-gray-500">纳秒(ns)</div>
+                <div id="nsResult" class="font-medium">--</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 计算公式 -->
+          <div>
+            <h3 class="text-gray-700 font-medium mb-3">计算公式</h3>
+            <div class="bg-neutral/90 p-4 rounded-lg text-sm">
+              <p class="mb-2">定时时间 = ( (PSC + 1) × (ARR + 1) × (RCR + 1) × 分频系数 ) / (定时器时钟频率 × 10⁶)</p>
+              <p class="text-gray-600 mt-3">其中：</p>
+              <ul class="list-disc list-inside text-gray-600 space-y-1 mt-1 ml-2">
+                <li>PSC为预分频器寄存器值</li>
+                <li>ARR为自动重装载寄存器值</li>
+                <li>RCR为重复计数器值</li>
+                <li>分频系数由Internal Clock Division决定</li>
+                <li>定时器时钟频率单位转换为Hz (MHz × 10⁶)</li>
+              </ul>
+            </div>
+          </div>
+          
+          <!-- 计算过程 -->
+          <div>
+            <h3 class="text-gray-700 font-medium mb-3">计算过程</h3>
+            <div id="calculationSteps" class="bg-neutral/90 p-4 rounded-lg text-sm text-gray-700">
+              请输入参数并点击计算按钮
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="mt-12 text-center text-gray-600 text-sm">
+      <p>硬件定时器定时时间计算器 &copy; 2023</p>
+      <p class="mt-1">适用于嵌入式系统开发中的定时器配置计算</p>
+    </footer>
+  </div>
+  
+  <script>
+    // 表单提交处理
+    document.getElementById('calculatorForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      calculateTimer();
+    });
+    
+    // 输入变化时自动计算
+    const inputElements = document.querySelectorAll('input, select');
+    inputElements.forEach(element => {
+      element.addEventListener('change', calculateTimer);
+    });
+    
+    // 计算定时器定时时间
+    function calculateTimer() {
+      // 获取输入值
+      const clockFreq = parseFloat(document.getElementById('clockFreq').value);
+      const psc = parseInt(document.getElementById('psc').value);
+      const arr = parseInt(document.getElementById('arr').value);
+      const clockDiv = parseInt(document.getElementById('clockDiv').value);
+      const rcr = parseInt(document.getElementById('rcr').value);
+      
+      // 验证输入
+      if (isNaN(clockFreq) || isNaN(psc) || isNaN(arr) || isNaN(clockDiv) || isNaN(rcr)) {
+        return;
+      }
+      
+      // 计算定时时间 (秒)
+      // 公式: 时间 = ( (PSC + 1) * (ARR + 1) * (RCR + 1) * 分频系数 ) / (时钟频率 * 10^6)
+      const timeSeconds = ( (psc + 1) * (arr + 1) * (rcr + 1) * clockDiv ) / (clockFreq * 1e6);
+      
+      // 转换为不同单位
+      const timeMs = timeSeconds * 1e3;    // 毫秒
+      const timeUs = timeSeconds * 1e6;    // 微秒
+      const timeNs = timeSeconds * 1e9;    // 纳秒
+      
+      // 显示结果
+      displayResult(timeSeconds, timeMs, timeUs, timeNs);
+      
+      // 显示计算步骤
+      displayCalculationSteps(clockFreq, psc, arr, clockDiv, rcr, timeSeconds);
+    }
+    
+    // 显示计算结果
+    function displayResult(seconds, ms, us, ns) {
+      // 根据数值大小选择合适的显示单位
+      let displayTime, displayUnit;
+      
+      if (seconds >= 1) {
+        displayTime = seconds.toFixed(6);
+        displayUnit = '秒 (s)';
+      } else if (ms >= 1) {
+        displayTime = ms.toFixed(6);
+        displayUnit = '毫秒 (ms)';
+      } else if (us >= 1) {
+        displayTime = us.toFixed(6);
+        displayUnit = '微秒 (μs)';
+      } else {
+        displayTime = ns.toFixed(6);
+        displayUnit = '纳秒 (ns)';
+      }
+      
+      document.getElementById('timeResult').textContent = displayTime;
+      document.getElementById('timeUnit').textContent = displayUnit;
+      
+      // 显示各单位结果
+      document.getElementById('msResult').textContent = ms.toFixed(6);
+      document.getElementById('usResult').textContent = us.toFixed(6);
+      document.getElementById('nsResult').textContent = ns.toFixed(6);
+    }
+    
+    // 显示计算步骤
+    function displayCalculationSteps(clockFreq, psc, arr, clockDiv, rcr, result) {
+      const stepsElement = document.getElementById('calculationSteps');
+      
+      const steps = `
+        <div class="space-y-2">
+          <p>1. 定时器时钟频率: ${clockFreq} MHz = ${clockFreq * 1e6} Hz</p>
+          <p>2. PSC值: ${psc} → 预分频系数 = ${psc + 1}</p>
+          <p>3. ARR值: ${arr} → 计数周期 = ${arr + 1}</p>
+          <p>4. 时钟分频系数: ${clockDiv}</p>
+          <p>5. RCR值: ${rcr} → 重复计数 = ${rcr + 1}</p>
+          <p class="mt-3 font-medium">计算:</p>
+          <p>时间 = (${psc + 1} × ${arr + 1} × ${rcr + 1} × ${clockDiv}) / (${clockFreq} × 10⁶)</p>
+          <p>时间 = (${(psc + 1) * (arr + 1)} × ${rcr + 1} × ${clockDiv}) / ${clockFreq * 1e6}</p>
+          <p>时间 = ${(psc + 1) * (arr + 1) * (rcr + 1) * clockDiv} / ${clockFreq * 1e6}</p>
+          <p>时间 = ${result.toFixed(9)} 秒</p>
+        </div>
+      `;
+      
+      stepsElement.innerHTML = steps;
+    }
+    
+    // 页面加载时自动计算一次
+    window.addEventListener('load', calculateTimer);
+  </script>
+</body>
+</html>

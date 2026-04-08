@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>换能器信号分析Web上位机（36通道完整版）</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjs@11.8.0/lib/browser/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+    <style>
+        body {
+            background: url('https://lsky-pro.ldynas.top/uploads/2025/03/13/67d27a9a6c276.jpg') no-repeat center center fixed;
+            background-size: cover;
+            position: relative;
+            min-height: 100vh;
+        }
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            z-index: -1;
+        }
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1500px; /* 适配更大图表，适度加宽容器 */
+            padding-bottom: 40px;
+            margin: 0 auto;
+        }
+        /* 核心修改：扩大图表容器，黄金比例（宽:高≈1.618:1） */
+        .plot-container {
+            width: 100%;
+            height: 420px; /* 从320px提升至420px，适配黄金比例 */
+            margin-bottom: 20px; /* 增加底部间距 */
+            border: 1px solid #eee;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+        .result-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+        .btn {
+            padding: 8px 24px;
+            border-radius: 6px;
+        }
+        .form-select {
+            padding: 0.375rem 0.75rem;
+            font-size: 1rem;
+            border-radius: 0.375rem;
+            border: 1px solid #ced4da;
+        }
+        .plot-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px; /* 增加网格间距，适配更大图表 */
+            margin-bottom: 30px;
+        }
+        @media (min-width: 768px) {
+            .plot-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (min-width: 1200px) {
+            .plot-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        /* 适配更大图表的标题样式 */
+        .plot-card h5 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h2 class="text-center mb-5">换能器信号分析Web上位机（36通道完整版）</h2>
+
+        <!-- 1. 参数配置区 -->
+        <div class="card mb-4">
+            <div class="card-header">参数配置 & 文件上传</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- 通道选择（36通道下拉框） -->
+                    <div class="col-md-3">
+                        <label class="form-label">通道选择（共36通道）</label>
+                        <select id="channel" class="form-select">
+                            <option value="1">1通道（对应Excel B列）</option>
+                            <option value="2">2通道（对应Excel C列）</option>
+                            <option value="3">3通道（对应Excel D列）</option>
+                            <option value="4">4通道（对应Excel E列）</option>
+                            <option value="5">5通道（对应Excel F列）</option>
+                            <option value="6">6通道（对应Excel G列）</option>
+                            <option value="7">7通道（对应Excel H列）</option>
+                            <option value="8">8通道（对应Excel I列）</option>
+                            <option value="9">9通道（对应Excel J列）</option>
+                            <option value="10">10通道（对应Excel K列）</option>
+                            <option value="11">11通道（对应Excel L列）</option>
+                            <option value="12">12通道（对应Excel M列）</option>
+                            <option value="13">13通道（对应Excel N列）</option>
+                            <option value="14">14通道（对应Excel O列）</option>
+                            <option value="15">15通道（对应Excel P列）</option>
+                            <option value="16">16通道（对应Excel Q列）</option>
+                            <option value="17">17通道（对应Excel R列）</option>
+                            <option value="18">18通道（对应Excel S列）</option>
+                            <option value="19">19通道（对应Excel T列）</option>
+                            <option value="20">20通道（对应Excel U列）</option>
+                            <option value="21">21通道（对应Excel V列）</option>
+                            <option value="22">22通道（对应Excel W列）</option>
+                            <option value="23">23通道（对应Excel X列）</option>
+                            <option value="24">24通道（对应Excel Y列）</option>
+                            <option value="25">25通道（对应Excel Z列）</option>
+                            <option value="26">26通道（对应Excel AA列）</option>
+                            <option value="27">27通道（对应Excel AB列）</option>
+                            <option value="28">28通道（对应Excel AC列）</option>
+                            <option value="29">29通道（对应Excel AD列）</option>
+                            <option value="30">30通道（对应Excel AE列）</option>
+                            <option value="31">31通道（对应Excel AF列）</option>
+                            <option value="32">32通道（对应Excel AG列）</option>
+                            <option value="33">33通道（对应Excel AH列）</option>
+                            <option value="34">34通道（对应Excel AI列）</option>
+                            <option value="35">35通道（对应Excel AJ列）</option>
+                            <option value="36">36通道（对应Excel AK列）</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">目标声源级 (SL)</label>
+                        <input type="number" id="SL" class="form-control" min="100" max="300" value="200">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">中心频率 (kHz)</label>
+                        <input type="number" id="fzero" class="form-control" min="10" max="100" value="40">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">发射带宽 (kHz)</label>
+                        <input type="number" id="band" class="form-control" min="10" max="40" value="20">
+                    </div>
+
+                    <!-- 显示带宽、噪声谱密度系数 -->
+                    <div class="col-md-2">
+                        <label class="form-label">显示带宽 (kHz)</label>
+                        <input type="number" id="Displayband" class="form-control" min="10" max="100" value="40">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">噪声谱密度系数</label>
+                        <input type="number" id="Pxx1_K" class="form-control" min="1e-3" max="1" step="0.01" value="0.1">
+                    </div>
+
+                    <!-- Excel动态范围配置 -->
+                    <div class="col-md-3">
+                        <label class="form-label">Excel起始行</label>
+                        <input type="number" id="start_row" class="form-control" min="1" max="100" value="3">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Excel起始列</label>
+                        <input type="text" id="start_col" class="form-control" value="A" readonly>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Excel结束列（自动计算）</label>
+                        <input type="text" id="end_col" class="form-control" value="B" readonly>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Excel结束行（自动计算）</label>
+                        <input type="number" id="end_row" class="form-control" value="43" readonly>
+                    </div>
+
+                    <!-- 文件上传 -->
+                    <div class="col-md-6">
+                        <label class="form-label">示波器CSV文件</label>
+                        <input type="file" id="csvFile" class="form-control" accept=".csv">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">灵敏度Excel文件（支持36通道列）</label>
+                        <input type="file" id="excelFile" class="form-control" accept=".xlsx,.xls">
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="col-12 text-center">
+                        <button id="calcExcelRangeBtn" class="btn btn-secondary me-2">计算Excel范围</button>
+                        <button id="analyzeBtn" class="btn btn-success me-2">开始分析</button>
+                        <button id="exportBtn" class="btn btn-primary" disabled>导出结果到Excel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 绘图区（三波形并列） -->
+        <div class="plot-grid mb-4">
+            <div class="plot-card">
+                <h5 class="mb-2">原始时域波形</h5>
+                <div id="timePlot" class="plot-container"></div>
+            </div>
+            <div class="plot-card">
+                <h5 class="mb-2">功率谱密度曲线（含带宽内极值标注）</h5>
+                <div id="powerPlot" class="plot-container"></div>
+            </div>
+            <div class="plot-card">
+                <h5 class="mb-2">Vpp频率响应曲线</h5>
+                <div id="vppPlot" class="plot-container"></div>
+            </div>
+        </div>
+
+        <!-- 3. 结果显示区 -->
+        <div class="card">
+            <div class="card-header">计算结果（单位：kHz）</div>
+            <div class="card-body">
+                <div class="row g-3 result-box">
+                    <div class="col-md-3">
+                        <label>-3dB下限频率：</label>
+                        <span id="f1" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-3dB上限频率：</label>
+                        <span id="f2" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-3dB带宽：</label>
+                        <span id="B" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-3dB中心频率：</label>
+                        <span id="f0" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-4dB下限频率：</label>
+                        <span id="f14" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-4dB上限频率：</label>
+                        <span id="f24" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-4dB带宽：</label>
+                        <span id="B4" class="fw-bold">--</span>
+                    </div>
+                    <div class="col-md-3">
+                        <label>-4dB中心频率：</label>
+                        <span id="f04" class="fw-bold">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let csvData = { t: [], y: [] };
+        let excelData = { freq: [], sen: [] };
+        let analysisResult = {};
+
+        // ====================== 工具函数：列索引转Excel字母（支持36通道=AK列） ======================
+        function convertColumnIndexToLetter(index) {
+            let letter = '';
+            while (index > 0) {
+                const remainder = (index - 1) % 26;
+                letter = String.fromCharCode(65 + remainder) + letter;
+                index = Math.floor((index - 1) / 26);
+            }
+            return letter;
+        }
+
+        // ====================== 1. 内置FFT实现（匹配MATLAB pwelch逻辑） ======================
+        function fft(data, invert) {
+            const n = data.length;
+            for (let i = 1, j = 0; i < n; i++) {
+                let bit = n >> 1;
+                for (; j >= bit; bit >>= 1) j -= bit;
+                j += bit;
+                if (i < j) {
+                    const temp = data[i];
+                    data[i] = data[j];
+                    data[j] = temp;
+                }
+            }
+            for (let len = 2; len <= n; len <<= 1) {
+                const ang = 2 * Math.PI / len * (invert ? -1 : 1);
+                const wlen = [Math.cos(ang), Math.sin(ang)];
+                for (let i = 0; i < n; i += len) {
+                    let w = [1, 0];
+                    for (let j = 0; j < len / 2; j++) {
+                        const u = data[i + j];
+                        const v = [
+                            data[i + j + len/2][0] * w[0] - data[i + j + len/2][1] * w[1],
+                            data[i + j + len/2][0] * w[1] + data[i + j + len/2][1] * w[0]
+                        ];
+                        data[i + j] = [u[0] + v[0], u[1] + v[1]];
+                        data[i + j + len/2] = [u[0] - v[0], u[1] - v[1]];
+                        const nw = [
+                            w[0] * wlen[0] - w[1] * wlen[1],
+                            w[0] * wlen[1] + w[1] * wlen[0]
+                        ];
+                        w = nw;
+                    }
+                }
+            }
+            if (invert) {
+                for (let i = 0; i < n; i++) {
+                    data[i][0] /= n;
+                    data[i][1] /= n;
+                }
+            }
+            return data;
+        }
+
+        function realFFT(realData) {
+            let n = 1;
+            while (n < realData.length) n <<= 1;
+            const complexData = [];
+            for (let i = 0; i < n; i++) {
+                complexData.push([i < realData.length ? realData[i] : 0, 0]);
+            }
+            const fftResult = fft(complexData, false);
+            const spectrum = [];
+            for (let i = 0; i <= n / 2; i++) {
+                const re = fftResult[i][0];
+                const im = fftResult[i][1];
+                spectrum.push(Math.sqrt(re * re + im * im));
+            }
+            return spectrum;
+        }
+
+        // ====================== 2. 核心工具函数（严格匹配MATLAB逻辑） ======================
+        function readCsv(file) {
+            return new Promise((resolve, reject) => {
+                Papa.parse(file, {
+                    skipEmptyLines: true,
+                    complete: (results) => {
+                        const t = [];
+                        const y = [];
+                        // 麦科信示波器：读取D2:E110001（索引3和4）
+                        for (let i = 1; i < Math.min(results.data.length, 110001); i++) {
+                            const row = results.data[i];
+                            if (row.length >= 5) {
+                                const time = parseFloat(row[3]);
+                                const amp = parseFloat(row[4]);
+                                if (!isNaN(time) && !isNaN(amp)) {
+                                    t.push(time);
+                                    y.push(amp);
+                                }
+                            }
+                        }
+                        resolve({ t, y });
+                    },
+                    error: (err) => reject(err)
+                });
+            });
+        }
+
+        function readExcel(file, channel, start_row, end_row, start_col) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                        
+                        // 列索引映射：A=0，通道k对应列索引k（B=1，AK=36）
+                        const colToIdx = (col) => col.charCodeAt(0) - 'A'.charCodeAt(0);
+                        const freq_col_idx = colToIdx(start_col); // 频率列（A列）
+                        const sen_col_idx = channel; // 灵敏度列（通道k对应列索引k）
+
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                        const freq = [];
+                        const sen = [];
+
+                        // 读取指定行范围（Excel行号转数组索引需减1）
+                        for (let i = start_row - 1; i <= end_row - 1; i++) {
+                            const row = jsonData[i] || [];
+                            if (row.length >= sen_col_idx + 1) {
+                                const f = parseFloat(row[freq_col_idx]) * 1000; // 转为Hz
+                                const s = parseFloat(row[sen_col_idx]);
+                                if (!isNaN(f) && !isNaN(s)) {
+                                    freq.push(f);
+                                    sen.push(s);
+                                }
+                            }
+                        }
+
+                        resolve({ freq, sen });
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function linearInterp(x, y, xq) {
+            const yq = [];
+            for (const xVal of xq) {
+                let idx = 0;
+                while (idx < x.length - 1 && x[idx + 1] < xVal) idx++;
+                if (idx === x.length - 1) {
+                    yq.push(y[y.length - 1]);
+                } else if (idx === 0 && xVal < x[0]) {
+                    yq.push(y[0]);
+                } else {
+                    const t = (xVal - x[idx]) / (x[idx + 1] - x[idx]);
+                    yq.push(y[idx] + t * (y[idx + 1] - y[idx]));
+                }
+            }
+            return yq;
+        }
+
+        function hammingWindow(size) {
+            const window = [];
+            for (let i = 0; i < size; i++) {
+                window.push(0.54 - 0.46 * Math.cos(2 * Math.PI * i / (size - 1)));
+            }
+            return window;
+        }
+
+        function pwelch(y, Fs, nfft, windowSize, noverlap) {
+            const step = windowSize - noverlap;
+            const nSegments = Math.floor((y.length - windowSize) / step) + 1;
+            if (nSegments <= 0) return { f: [], Pxx: [] };
+
+            const window = hammingWindow(windowSize);
+            const PxxAvg = new Array(Math.floor(nfft / 2) + 1).fill(0);
+
+            for (let seg = 0; seg < nSegments; seg++) {
+                const start = seg * step;
+                const segment = y.slice(start, start + windowSize);
+                const windowed = segment.map((val, i) => val * window[i]);
+                while (windowed.length < nfft) windowed.push(0);
+                const spectrum = realFFT(windowed);
+
+                const windowPower = window.reduce((sum, val) => sum + val * val, 0);
+                const scale = 1 / (Fs * windowPower);
+                for (let i = 0; i < PxxAvg.length; i++) {
+                    PxxAvg[i] += spectrum[i] * spectrum[i] * scale;
+                }
+            }
+
+            const Pxx = PxxAvg.map(val => val / nSegments);
+            const f = [];
+            const df = Fs / nfft;
+            for (let i = 0; i < Pxx.length; i++) {
+                f.push(i * df);
+            }
+            return { f, Pxx };
+        }
+
+        function correctFrequency(f, fzero, band, n) {
+            let factor = 80 / 70;
+            if (n === 1) factor = 80 / 70;
+            else if (n === 2) factor = 80 / 68;
+            else if (n === 4) {
+                if (band === 20000) factor = 80 / 66;
+                else if (band === 30000) factor = 80 / 67;
+                else if (band === 40000) factor = 80 / 68;
+            } else {
+                factor = 80 / 66;
+            }
+            return f.map(val => (val - fzero) * factor + fzero);
+        }
+
+        function downSample(t, y, maxPoints = 2000) { // 适配更大图表，增加采样点数
+            if (t.length <= maxPoints) return { t, y };
+            const step = Math.floor(t.length / maxPoints);
+            const tSampled = [];
+            const ySampled = [];
+            for (let i = 0; i < t.length; i += step) {
+                tSampled.push(t[i]);
+                ySampled.push(y[i]);
+            }
+            return { t: tSampled, y: ySampled };
+        }
+
+        // ====================== 3. 绘图函数（含功率谱极值标注） ======================
+        function plotTimeDomain(t, y, channel) {
+            const chart = echarts.init(document.getElementById('timePlot'));
+            const { t: tSampled, y: ySampled } = downSample(t, y, 2000);
+            const option = {
+                title: { text: `换能器通道${channel} - 原始时域波形`, left: 'center', textStyle: { fontSize: 16, fontWeight: 600 } },
+                xAxis: { 
+                    type: 'value', 
+                    name: 'Time (s)', 
+                    nameTextStyle: { fontSize: 14 }, 
+                    axisLine: { width: 1.2 }, 
+                    splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.3 } }, 
+                    axisLabel: { fontSize: 13 },
+                    nameGap: 20 // 增加轴名称间距
+                },
+                yAxis: { 
+                    type: 'value', 
+                    name: 'Amplitude', 
+                    nameTextStyle: { fontSize: 14 }, 
+                    axisLine: { width: 1.2 }, 
+                    splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.3 } }, 
+                    axisLabel: { fontSize: 13 },
+                    nameGap: 20
+                },
+                series: [{ 
+                    type: 'line', 
+                    data: tSampled.map((val, idx) => [val, ySampled[idx]]), 
+                    showSymbol: false, 
+                    lineStyle: { width: 1.5 }, 
+                    smooth: false 
+                }],
+                tooltip: { trigger: 'axis', textStyle: { fontSize: 12 } },
+                grid: { left: '8%', right: '6%', top: '12%', bottom: '15%' } // 适配更大图表的内边距
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        function plotPowerSpectrum(f, Pxx, fzero, band, Displayband, channel) {
+            const chart = echarts.init(document.getElementById('powerPlot'));
+            const f_kHz = f.map(val => val / 1000);
+            const maxPxx = Math.max(...Pxx);
+            const lowFreq = (fzero - 0.5 * Displayband * 1000) / 1000;
+            const highFreq = (fzero + 0.5 * Displayband * 1000) / 1000;
+
+            // 筛选发射带宽内（fzero±0.5*band）的功率谱数据及对应频率
+            const bandLow_kHz = (fzero - 0.5 * band) / 1000;
+            const bandHigh_kHz = (fzero + 0.5 * band) / 1000;
+            const bandData = []; // 存储发射带宽内的{freq: 频率, pxx: 幅度}
+            for (let i = 0; i < f_kHz.length; i++) {
+                if (f_kHz[i] >= bandLow_kHz && f_kHz[i] <= bandHigh_kHz) {
+                    bandData.push({
+                        freq: f_kHz[i],
+                        pxx: Pxx[i]
+                    });
+                }
+            }
+
+            // 找到发射带宽内的最大值、最小值及对应频率（保留2位小数）
+            const maxItem = bandData.reduce((max, item) => item.pxx > max.pxx ? item : max, bandData[0]);
+            const minItem = bandData.reduce((min, item) => item.pxx < min.pxx ? item : min, bandData[0]);
+            const maxFreq = maxItem.freq.toFixed(2);
+            const maxVal = maxItem.pxx.toFixed(2);
+            const minFreq = minItem.freq.toFixed(2);
+            const minVal = minItem.pxx.toFixed(2);
+            const diffVal = (parseFloat(maxVal) - parseFloat(minVal)).toFixed(2);
+
+            const option = {
+                title: { 
+                    text: `换能器通道${channel} - 功率谱密度曲线 (显示带宽${Displayband}kHz)`, 
+                    left: 'center', 
+                    textStyle: { fontSize: 16, fontWeight: 600 } 
+                },
+                xAxis: { 
+                    type: 'value', 
+                    name: '频率 (kHz)',
+                    nameTextStyle: { fontSize: 14 },
+                    min: lowFreq,
+                    max: highFreq,
+                    axisLine: { width: 1.2 },
+                    splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.3 } },
+                    axisLabel: { fontSize: 13 },
+                    nameGap: 20
+                },
+                yAxis: { 
+                    type: 'value', 
+                    name: '功率谱密度 (dB/Hz)',
+                    nameTextStyle: { fontSize: 14 },
+                    axisLine: { width: 1.2 },
+                    splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.3 } },
+                    axisLabel: { fontSize: 13 },
+                    min: Math.min(...Pxx) * 1.05,
+                    max: Math.max(...Pxx) * 1.15, // 预留标注空间
+                    nameGap: 20
+                },
+                series: [
+                    {
+                        type: 'line',
+                        data: f_kHz.map((val, idx) => [val, Pxx[idx]]),
+                        name: '功率谱密度',
+                        showSymbol: false,
+                        lineStyle: { width: 1.8, color: '#1890ff' } // 加粗线条，适配更大图表
+                    },
+                    {
+                        type: 'line',
+                        data: [[lowFreq, maxPxx-3], [highFreq, maxPxx-3]],
+                        name: '-3dB线',
+                        lineStyle: { color: '#52c41a', type: 'dashed', width: 1.5 }
+                    },
+                    {
+                        type: 'line',
+                        data: [[lowFreq, maxPxx-4], [highFreq, maxPxx-4]],
+                        name: '-4dB线',
+                        lineStyle: { color: '#1890ff', type: 'dashed', width: 1.5 }
+                    },
+                    {
+                        type: 'line',
+                        data: [[bandLow_kHz, Math.min(...Pxx)], [bandLow_kHz, maxPxx]],
+                        name: '发射带宽下限',
+                        lineStyle: { color: '#f5222d', width: 1.5 }
+                    },
+                    {
+                        type: 'line',
+                        data: [[bandHigh_kHz, Math.min(...Pxx)], [bandHigh_kHz, maxPxx]],
+                        name: '发射带宽上限',
+                        lineStyle: { color: '#f5222d', width: 1.5 }
+                    },
+                    // 发射带宽内最大值（点横线）+ 极值点标记
+                    {
+                        type: 'line',
+                        data: [[bandLow_kHz, maxVal], [bandHigh_kHz, maxVal]],
+                        name: '带宽内最大值',
+                        lineStyle: { color: '#fa8c16', type: 'dashdot', width: 1.8 },
+                        symbol: 'none'
+                    },
+                    {
+                        type: 'scatter', // 最大值点标记
+                        data: [[maxFreq, maxVal]],
+                        symbolSize: 8,
+                        itemStyle: { color: '#fa8c16' },
+                        silent: true // 关闭tooltip，避免干扰
+                    },
+                    // 发射带宽内最小值（点横线）+ 极值点标记
+                    {
+                        type: 'line',
+                        data: [[bandLow_kHz, minVal], [bandHigh_kHz, minVal]],
+                        name: '带宽内最小值',
+                        lineStyle: { color: '#722ed1', type: 'dashdot', width: 1.8 },
+                        symbol: 'none'
+                    },
+                    {
+                        type: 'scatter', // 最小值点标记
+                        data: [[minFreq, minVal]],
+                        symbolSize: 8,
+                        itemStyle: { color: '#722ed1' },
+                        silent: true
+                    },
+                    // 最大值标注 (频率, 幅度) 格式
+                    {
+                        type: 'text',
+                        data: [[bandHigh_kHz + 0.8, maxVal, `最大值：(${maxFreq} kHz, ${maxVal} dB/Hz)`]],
+                        textStyle: { color: '#fa8c16', fontSize: 13, fontWeight: 600 }
+                    },
+                    // 最小值标注 (频率, 幅度) 格式
+                    {
+                        type: 'text',
+                        data: [[bandHigh_kHz + 0.8, minVal, `最小值：(${minFreq} kHz, ${minVal} dB/Hz)`]],
+                        textStyle: { color: '#722ed1', fontSize: 13, fontWeight: 600 }
+                    },
+                    // 差值标注
+                    {
+                        type: 'text',
+                        data: [[bandHigh_kHz + 0.8, (parseFloat(maxVal) + parseFloat(minVal))/2, `差值：${diffVal} dB/Hz`]],
+                        textStyle: { color: '#141414', fontSize: 13, fontWeight: 600 }
+                    }
+                ],
+                tooltip: { trigger: 'axis', textStyle: { fontSize: 12 } },
+                legend: { top: 'bottom', textStyle: { fontSize: 13 }, itemGap: 20 }, // 适配更大图表的图例
+                grid: { left: '8%', right: '15%', top: '12%', bottom: '20%' } // 右侧预留更多标注空间
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        function plotVpp(fsweep, vpp, fzero, band, channel) {
+            const chart = echarts.init(document.getElementById('vppPlot'));
+            const fsweep_kHz = fsweep.map(val => val / 1000);
+            const lowFreq = (fzero - 0.5 * band) / 1000;
+            const highFreq = (fzero + 0.5 * band) / 1000;
+            const maxVpp = Math.max(...vpp);
+
+            const option = {
+                title: { 
+                    text: `换能器通道${channel} - Vpp频率响应曲线 (中心频率${fzero/1000}kHz)`, 
+                    left: 'center', 
+                    textStyle: { fontSize: 16, fontWeight: 600 } 
+                },
+                xAxis: { 
+                    type: 'value', 
+                    name: '频率 (kHz)',
+                    nameTextStyle: { fontSize: 14 },
+                    min: lowFreq - 1,
+                    max: highFreq + 1,
+                    inverse: true,
+                    axisLine: { width: 1.2 },
+                    splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.3 } },
+                    axisLabel: { fontSize: 13 },
+                    nameGap: 20
+                },
+                yAxis: { 
+                    type: 'value', 
+                    name: 'Vpp 值',
+                    nameTextStyle: { fontSize: 14 },
+                    min: -1.2 * maxVpp,
+                    max: 1.2 * maxVpp,
+                    axisLine: { width: 1.2 },
+                    splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.3 } },
+                    axisLabel: { fontSize: 13 },
+                    nameGap: 20
+                },
+                series: [
+                    {
+                        type: 'line',
+                        data: fsweep_kHz.map((val, idx) => [val, vpp[idx]]),
+                        name: 'Vpp',
+                        lineStyle: { color: '#f5222d', width: 1.8 },
+                        showSymbol: false
+                    },
+                    {
+                        type: 'line',
+                        data: fsweep_kHz.map((val, idx) => [val, -vpp[idx]]),
+                        lineStyle: { color: '#f5222d', type: 'dashed', width: 1.5 },
+                        showSymbol: false,
+                        silent: true
+                    }
+                ],
+                tooltip: { trigger: 'axis', textStyle: { fontSize: 12 } },
+                grid: { left: '8%', right: '6%', top: '12%', bottom: '15%' }
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ====================== 4. 辅助函数：计算Excel范围 ======================
+        function calculateExcelRange() {
+            const channel = parseInt(document.getElementById('channel').value);
+            const start_row = parseInt(document.getElementById('start_row').value);
+            const Displayband = parseFloat(document.getElementById('Displayband').value);
+            
+            // 通道k对应Excel列k+1（如36通道→37列=AK）
+            const end_col_index = channel + 1;
+            const end_col_char = convertColumnIndexToLetter(end_col_index);
+            document.getElementById('end_col').value = end_col_char;
+            
+            // 结束行=起始行+显示带宽
+            const end_row = Math.round(start_row + Displayband);
+            document.getElementById('end_row').value = end_row;
+            
+            alert(`Excel范围计算完成：A${start_row}:${end_col_char}${end_row}`);
+        }
+
+        // ====================== 5. 核心分析函数（严格匹配MATLAB） ======================
+        async function analyze() {
+            const channel = parseInt(document.getElementById('channel').value);
+            const SL = parseFloat(document.getElementById('SL').value);
+            const fzero_kHz = parseFloat(document.getElementById('fzero').value);
+            const band_kHz = parseFloat(document.getElementById('band').value);
+            const Displayband = parseFloat(document.getElementById('Displayband').value);
+            const Pxx1_K = parseFloat(document.getElementById('Pxx1_K').value);
+            const start_row = parseInt(document.getElementById('start_row').value);
+            const end_row = parseInt(document.getElementById('end_row').value);
+            const start_col = document.getElementById('start_col').value;
+
+            const fzero = fzero_kHz * 1000;
+            const band = band_kHz * 1000;
+
+            // 校验文件和参数
+            const csvFile = document.getElementById('csvFile').files[0];
+            const excelFile = document.getElementById('excelFile').files[0];
+            if (!csvFile || !excelFile) {
+                alert('请先选择CSV和Excel文件！');
+                return;
+            }
+            if (isNaN(end_row) || end_row < start_row) {
+                alert('请先点击"计算Excel范围"，确保Excel范围有效！');
+                return;
+            }
+
+            try {
+                // 读取数据
+                csvData = await readCsv(csvFile);
+                excelData = await readExcel(excelFile, channel, start_row, end_row, start_col);
+
+                // 计算采样率和系数
+                const t1 = csvData.t[0];
+                const t2 = csvData.t[1];
+                const Ft = (t2 * 1e15 - t1 * 1e15) / 1e15;
+                const Fs = 1 / Ft;
+                const n = Fs / 250000;
+
+                // 确定调频密度系数m
+                let m = 1;
+                if (band === 20000) m = 1;
+                else if (band === 30000) m = 128 / 85;
+                else if (band === 40000) m = 2;
+
+                // Welch功率谱计算
+                const nfft = Math.round(1024 * n / m);
+                const windowSize = Math.round(256 * n / m);
+                const noverlap = Math.round(128 * n / m);
+                const { f, Pxx: Pxx1 } = pwelch(csvData.y, Fs, nfft, windowSize, noverlap);
+
+                // 频率误差修正
+                const fCorrected = correctFrequency(f, fzero, band, n);
+
+                // 功率谱转dB（Pxx1/Pxx1_K）
+                const plot_Pxx1old = Pxx1.map(val => 10 * Math.log10(val / Pxx1_K));
+
+                // 频率扫描点和灵敏度插值
+                const fsweep = math.range(fzero - band/2, fzero + band/2, 100).toArray();
+                const Sv = linearInterp(excelData.freq, excelData.sen, fsweep);
+
+                // 计算Vpp
+                const vpp = Sv.map(sv => 2.8 * Math.pow(10, (SL - sv) / 20));
+
+                // 细粒度插值和功率谱+灵敏度叠加
+                const f_plot = math.range(fzero - Displayband*1000, fzero + Displayband*1000, 10).toArray();
+                const sen_bu = linearInterp(excelData.freq, excelData.sen, f_plot);
+                const plot_Pxx1 = linearInterp(fCorrected, plot_Pxx1old, f_plot);
+                const plot_Pxx1Final = plot_Pxx1.map((val, idx) => val + sen_bu[idx]);
+
+                // 计算-3dB/-4dB带宽
+                const maxPxx = Math.max(...plot_Pxx1Final);
+                let i = plot_Pxx1Final.indexOf(maxPxx);
+                let j = i;
+
+                // -3dB带宽
+                while (i > 0 && (plot_Pxx1Final[i] - maxPxx + 3) >= 0) i--;
+                while (j < plot_Pxx1Final.length - 1 && (plot_Pxx1Final[j] - maxPxx + 3) >= 0) j++;
+                const f1 = Math.max(f_plot[i], fzero - 0.5 * band);
+                const f2 = Math.min(f_plot[j], fzero + 0.5 * band);
+                const B = f2 - f1;
+                const f0 = Math.sqrt(f1 * f2);
+
+                // -4dB带宽
+                i = plot_Pxx1Final.indexOf(maxPxx);
+                j = i;
+                while (i > 0 && (plot_Pxx1Final[i] - maxPxx + 4) >= 0) i--;
+                while (j < plot_Pxx1Final.length - 1 && (plot_Pxx1Final[j] - maxPxx + 4) >= 0) j++;
+                const f14 = f_plot[i];
+                const f24 = f_plot[j];
+                const B4 = f24 - f14;
+                const f04 = Math.sqrt(f14 * f24);
+
+                // 保存结果
+                analysisResult = {
+                    f1: f1 / 1000, f2: f2 / 1000, B: B / 1000, f0: f0 / 1000,
+                    f14: f14 / 1000, f24: f24 / 1000, B4: B4 / 1000, f04: f04 / 1000
+                };
+
+                // 更新结果显示
+                document.getElementById('f1').textContent = analysisResult.f1.toFixed(2);
+                document.getElementById('f2').textContent = analysisResult.f2.toFixed(2);
+                document.getElementById('B').textContent = analysisResult.B.toFixed(2);
+                document.getElementById('f0').textContent = analysisResult.f0.toFixed(2);
+                document.getElementById('f14').textContent = analysisResult.f14.toFixed(2);
+                document.getElementById('f24').textContent = analysisResult.f24.toFixed(2);
+                document.getElementById('B4').textContent = analysisResult.B4.toFixed(2);
+                document.getElementById('f04').textContent = analysisResult.f04.toFixed(2);
+
+                // 绘图
+                plotTimeDomain(csvData.t, csvData.y, channel);
+                plotPowerSpectrum(f_plot, plot_Pxx1Final, fzero, band, Displayband, channel);
+                plotVpp(fsweep, vpp, fzero, band, channel);
+
+                document.getElementById('exportBtn').disabled = false;
+                alert(`分析完成！通道${channel}（对应Excel ${convertColumnIndexToLetter(channel+1)}列）数据处理成功`);
+
+            } catch (err) {
+                console.error('分析出错：', err);
+                alert(`分析失败：${err.message}`);
+            }
+        }
+
+        // ====================== 6. 导出结果（匹配MATLAB输出格式） ======================
+        function exportResult() {
+            if (Object.keys(analysisResult).length === 0) {
+                alert('暂无结果可导出！');
+                return;
+            }
+            const channel = parseInt(document.getElementById('channel').value);
+            const workbook = XLSX.utils.book_new();
+            
+            // 按MATLAB格式组织数据：-3dB参数 + -4dB参数
+            const data = [
+                ['通道号', '-3dB下限频率(kHz)', '-3dB上限频率(kHz)', '-3dB带宽(kHz)', '-3dB中心频率(kHz)', '-4dB下限频率(kHz)', '-4dB上限频率(kHz)', '-4dB带宽(kHz)', '-4dB中心频率(kHz)'],
+                [
+                    channel,
+                    analysisResult.f1.toFixed(2), analysisResult.f2.toFixed(2), analysisResult.B.toFixed(2), analysisResult.f0.toFixed(2),
+                    analysisResult.f14.toFixed(2), analysisResult.f24.toFixed(2), analysisResult.B4.toFixed(2), analysisResult.f04.toFixed(2)
+                ]
+            ];
+            
+            const worksheet = XLSX.utils.aoa_to_sheet(data);
+            XLSX.utils.book_append_sheet(workbook, worksheet, `通道${channel}分析结果`);
+            XLSX.writeFile(workbook, `filter.xlsx`); // 与MATLAB输出文件名一致
+        }
+
+        // ====================== 7. 绑定事件 ======================
+        document.getElementById('calcExcelRangeBtn').addEventListener('click', calculateExcelRange);
+        document.getElementById('analyzeBtn').addEventListener('click', analyze);
+        document.getElementById('exportBtn').addEventListener('click', exportResult);
+
+        // 初始化计算Excel范围
+        window.onload = calculateExcelRange;
+    </script>
+</body>
+</html>

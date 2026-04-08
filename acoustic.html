@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>声学参数自动计算器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2c3e50);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            background: linear-gradient(to bottom right, #ffffff, #f8f9fa);
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 900px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #1a2a6c, #2c3e50);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        .content {
+            display: flex;
+            padding: 0;
+        }
+        
+        .formulas-section {
+            flex: 1;
+            padding: 30px;
+            background: rgba(234, 242, 253, 0.7);
+            border-right: 1px solid #e0e6ed;
+        }
+        
+        .calculator-section {
+            flex: 1;
+            padding: 30px;
+        }
+        
+        .section-title {
+            color: #1a2a6c;
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #1a2a6c;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title i {
+            margin-right: 12px;
+            background: #1a2a6c;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .formula {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #1a2a6c;
+        }
+        
+        .formula-title {
+            font-size: 1.4rem;
+            color: #1a2a6c;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .formula-title i {
+            margin-right: 10px;
+            color: #e74c3c;
+        }
+        
+        .formula-equation {
+            font-size: 1.8rem;
+            text-align: center;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-family: 'Cambria Math', serif;
+        }
+        
+        .formula-variables {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .variable {
+            padding: 12px;
+            background: #e9f7fe;
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .variable-name {
+            font-weight: bold;
+            color: #1a2a6c;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.1rem;
+        }
+        
+        .input-container {
+            position: relative;
+        }
+        
+        .input-container i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #1a2a6c;
+            font-size: 1.2rem;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 16px 16px 16px 50px;
+            border: 2px solid #d1d8e0;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #1a2a6c;
+            box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.2);
+            background: white;
+        }
+        
+        .results {
+            background: linear-gradient(to right, #1a2a6c, #2c3e50);
+            border-radius: 15px;
+            padding: 30px;
+            color: white;
+            margin-top: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .results-title {
+            text-align: center;
+            font-size: 1.6rem;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .results-title i {
+            margin-right: 12px;
+            color: #4cd137;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            font-size: 1.3rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+        }
+        
+        .result-label i {
+            margin-right: 10px;
+            font-size: 1.4rem;
+        }
+        
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 25px;
+            border-radius: 10px;
+            min-width: 200px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        
+        #reset {
+            padding: 16px 50px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        #reset i {
+            margin-right: 10px;
+        }
+        
+        #reset:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(to right, #c0392b, #a5281b);
+        }
+        
+        #reset:active {
+            transform: translateY(1px);
+        }
+        
+        .explanation {
+            background: #e9f7fe;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            border-left: 5px solid #1a2a6c;
+        }
+        
+        .explanation h3 {
+            color: #1a2a6c;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .explanation h3 i {
+            margin-right: 10px;
+        }
+        
+        .explanation p {
+            color: #2c3e50;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #1a2a6c;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .formulas-section {
+                border-right: none;
+                border-bottom: 1px solid #e0e6ed;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .formula-equation {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-calculator"></i> 声学参数自动计算器</h1>
+            <p>输入参数后自动计算发射电压和声功率，无需点击计算按钮</p>
+        </div>
+        
+        <div class="content">
+            <div class="formulas-section">
+                <h2 class="section-title"><i class="fas fa-square-root-alt"></i> 计算公式</h2>
+                
+                <div class="formula">
+                    <h3 class="formula-title"><i class="fas fa-bolt"></i> 公式1：发射电压 (Vrms)</h3>
+                    <div class="formula-equation">V = 10<sup>( (SL - TVR) / 20 )</sup></div>
+                    <div class="formula-variables">
+                        <div class="variable"><span class="variable-name">V:</span> 发射电压有效值 (Vrms)</div>
+                        <div class="variable"><span class="variable-name">SL:</span> 目标发射声源级 (dB)</div>
+                        <div class="variable"><span class="variable-name">TVR:</span> 换能器发射响应 (dB)</div>
+                    </div>
+                </div>
+                
+                <div class="formula">
+                    <h3 class="formula-title"><i class="fas fa-power-off"></i> 公式2：声功率 (P)</h3>
+                    <div class="formula-equation">P = V × V / R</div>
+                    <div class="formula-variables">
+                        <div class="variable"><span class="variable-name">P:</span> 声功率 (W)</div>
+                        <div class="variable"><span class="variable-name">V:</span> 发射电压有效值 (Vrms)</div>
+                        <div class="variable"><span class="variable-name">R:</span> 换能器阻抗 (Ω)</div>
+                    </div>
+                </div>
+                
+                <div class="explanation">
+                    <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+                    <p>1. 在右侧输入框中输入目标发射声源级(SL)、换能器发射响应(TVR)和换能器阻抗(R)的值</p>
+                    <p>2. 输入参数后，系统会自动实时计算发射电压和声功率</p>
+                    <p>3. 点击"重置参数"按钮可以清空所有输入框和计算结果</p>
+                    <p>4. 计算结果将显示在底部结果区域，包含发射电压(Vrms)和声功率(P)的值</p>
+                </div>
+            </div>
+            
+            <div class="calculator-section">
+                <h2 class="section-title"><i class="fas fa-edit"></i> 参数输入</h2>
+                
+                <div class="input-group">
+                    <label for="sl">目标发射声源级 (SL) [dB]</label>
+                    <div class="input-container">
+                        <i class="fas fa-volume-up"></i>
+                        <input type="number" id="sl" placeholder="输入SL值">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="tvr">换能器发射响应 (TVR) [dB]</label>
+                    <div class="input-container">
+                        <i class="fas fa-microphone-alt"></i>
+                        <input type="number" id="tvr" placeholder="输入TVR值">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="r">换能器阻抗 (R) [Ω]</label>
+                    <div class="input-container">
+                        <i class="fas fa-bolt"></i>
+                        <input type="number" id="r" placeholder="输入阻抗值">
+                    </div>
+                </div>
+                
+                <div class="results">
+                    <h3 class="results-title"><i class="fas fa-chart-line"></i> 计算结果</h3>
+                    <div class="result-item">
+                        <div class="result-label"><i class="fas fa-bolt"></i> 发射电压 (Vrms):</div>
+                        <div class="result-value" id="voltage">0.000 V</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label"><i class="fas fa-power-off"></i> 声功率 (P):</div>
+                        <div class="result-value" id="power">0.000 W</div>
+                    </div>
+                </div>
+                
+                <div class="buttons">
+                    <button id="reset"><i class="fas fa-redo"></i> 重置参数</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>声学参数自动计算器 &copy; 2023 | 输入参数后自动实时计算结果</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('input');
+            const resetBtn = document.getElementById('reset');
+            
+            // 为每个输入框添加事件监听
+            inputs.forEach(input => {
+                input.addEventListener('input', calculate);
+            });
+            
+            // 重置按钮事件
+            resetBtn.addEventListener('click', resetForm);
+            
+            // 初始计算一次以显示默认值
+            calculate();
+            
+            function calculate() {
+                // 获取输入值
+                const sl = parseFloat(document.getElementById('sl').value) || 0;
+                const tvr = parseFloat(document.getElementById('tvr').value) || 0;
+                const r = parseFloat(document.getElementById('r').value) || 0;
+                
+                let voltage = 0;
+                let power = 0;
+                
+                // 只有所有输入有效时才计算
+                if (sl !== 0 && tvr !== 0 && r !== 0) {
+                    // 计算发射电压 V = 10^((SL - TVR)/20)
+                    const exponent = (sl - tvr) / 20;
+                    voltage = Math.pow(10, exponent);
+                    
+                    // 计算声功率 P = V * V / R
+                    power = (voltage * voltage) / r;
+                }
+                
+                // 显示结果，保留4位小数
+                document.getElementById('voltage').textContent = voltage.toFixed(4) + ' V';
+                document.getElementById('power').textContent = power.toFixed(4) + ' W';
+            }
+            
+            function resetForm() {
+                // 清空输入框
+                document.getElementById('sl').value = '';
+                document.getElementById('tvr').value = '';
+                document.getElementById('r').value = '';
+                
+                // 重置结果
+                document.getElementById('voltage').textContent = '0.000 V';
+                document.getElementById('power').textContent = '0.000 W';
+            }
+        });
+    </script>
+</body>
+</html>

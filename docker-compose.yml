@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    image: ghcr.io/primeldy88/ldy-tools:latest
+    container_name: ldy-tools
+    restart: unless-stopped
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./data:/app/data

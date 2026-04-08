@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>芯片电流噪声计算器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2c3e50, #1a2a6c);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .calculator-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            transition: transform 0.3s ease;
+        }
+        
+        .calculator-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .formula-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .formula-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, #3498db, #e74c3c, #2ecc71);
+        }
+        
+        .formula {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .formula span {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .formula-desc {
+            color: #7f8c8d;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        .input-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .input-row::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23e74c3c"><path d="M0 0h24v24H0z" fill="none"/><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>') center/contain no-repeat;
+        }
+        
+        .input-container {
+            flex: 1;
+            max-width: 30%;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        
+        .input-container:hover {
+            transform: translateY(-5px);
+        }
+        
+        .input-container label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #2c3e50;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            text-align: center;
+            outline: none;
+            background: #f9f9f9;
+        }
+        
+        .input-field:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+            background: white;
+        }
+        
+        .input-field:disabled {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: bold;
+            border-color: #bdc3c7;
+        }
+        
+        .unit {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .result-message {
+            text-align: center;
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .error {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+            display: block;
+        }
+        
+        .info-box {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+            position: relative;
+        }
+        
+        .info-box h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .info-box p {
+            color: #7f8c8d;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        
+        .info-icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #3498db;
+            font-size: 1.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+                gap: 25px;
+            }
+            
+            .input-row::before {
+                content: '×';
+                background: none;
+                font-size: 2rem;
+                color: #e74c3c;
+                width: auto;
+                height: auto;
+                top: 35%;
+            }
+            
+            .input-container {
+                max-width: 100%;
+            }
+            
+            .formula {
+                font-size: 1.2rem;
+            }
+            
+            header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .calculator-card {
+                padding: 25px;
+            }
+            
+            .formula-container {
+                padding: 15px;
+            }
+        }
+        
+        .auto-calculation {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            color: #1976d2;
+            font-weight: 500;
+        }
+        
+        .auto-calculation i {
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>芯片电流噪声计算器</h1>
+            <p>精确计算芯片电流噪声与换能器阻抗的关系</p>
+        </header>
+        
+        <div class="calculator-card">
+            <div class="formula-container">
+                <div class="formula">
+                    计算公式：<span>芯片电流噪声(pA√Hz) × 10<sup>-12</sup> × 换能器阻抗(Ω) × 10<sup>9</sup> = 计算噪声(nV√Hz)</span>
+                </div>
+                <p class="formula-desc">
+                    该公式用于计算芯片电流噪声与换能器阻抗组合产生的噪声电压，结果以nV√Hz表示
+                </p>
+            </div>
+            
+            <div class="input-row">
+                <div class="input-container">
+                    <label for="chip-noise">芯片电流噪声(pA√Hz)</label>
+                    <div style="position: relative;">
+                        <input type="number" id="chip-noise" class="input-field" placeholder="输入数值" value="2.5">
+                        <span class="unit">pA√Hz</span>
+                    </div>
+                </div>
+                
+                <div class="input-container">
+                    <label for="transducer-impedance">换能器阻抗(Ω)</label>
+                    <div style="position: relative;">
+                        <input type="number" id="transducer-impedance" class="input-field" placeholder="输入数值" value="10000">
+                        <span class="unit">Ω</span>
+                    </div>
+                </div>
+                
+                <div class="input-container">
+                    <label for="calculated-noise">计算噪声(nV√Hz)</label>
+                    <div style="position: relative;">
+                        <input type="number" id="calculated-noise" class="input-field" disabled placeholder="计算结果">
+                        <span class="unit">nV√Hz</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="auto-calculation">
+                <i class="fas fa-sync-alt"></i> 输入值实时自动计算
+            </div>
+            
+            <div id="result-message" class="result-message"></div>
+            
+            <div class="info-box">
+                <i class="fas fa-info-circle info-icon"></i>
+                <h3>使用说明</h3>
+                <p>1. 在"芯片电流噪声"字段中输入芯片的电流噪声值（单位：pA√Hz）</p>
+                <p>2. 在"换能器阻抗"字段中输入换能器的阻抗值（单位：Ω）</p>
+                <p>3. 系统将根据公式自动实时计算噪声结果</p>
+                <p>4. 计算结果将显示在"计算噪声"字段中（单位：nV√Hz）</p>
+                <p>5. 公式：计算噪声(nV√Hz) = 芯片电流噪声(pA√Hz) × 10<sup>-12</sup> × 换能器阻抗(Ω) × 10<sup>9</sup></p>
+                <p>6. 公式简化：计算噪声(nV√Hz) = [芯片电流噪声(pA√Hz) × 换能器阻抗(Ω)] / 1000</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chipNoiseInput = document.getElementById('chip-noise');
+            const transducerImpedanceInput = document.getElementById('transducer-impedance');
+            const calculatedNoiseInput = document.getElementById('calculated-noise');
+            const resultMessage = document.getElementById('result-message');
+            
+            // 计算函数
+            function calculateNoise() {
+                // 获取输入值
+                const chipNoise = parseFloat(chipNoiseInput.value);
+                const transducerImpedance = parseFloat(transducerImpedanceInput.value);
+                
+                // 验证输入
+                if (isNaN(chipNoise) || isNaN(transducerImpedance)) {
+                    showResult('请输入有效的数值', 'error');
+                    calculatedNoiseInput.value = '';
+                    return;
+                }
+                
+                if (chipNoise <= 0 || transducerImpedance <= 0) {
+                    showResult('数值必须大于零', 'error');
+                    calculatedNoiseInput.value = '';
+                    return;
+                }
+                
+                // 执行计算：芯片电流噪声 × 10^(-12) × 换能器阻抗 × 10^9
+                const calculatedNoise = chipNoise * Math.pow(10, -12) * transducerImpedance * Math.pow(10, 9);
+                
+                // 显示结果
+                calculatedNoiseInput.value = calculatedNoise.toFixed(6);
+                
+                // 隐藏结果消息（不显示成功消息）
+                resultMessage.style.display = 'none';
+            }
+            
+            // 显示错误消息
+            function showResult(message, type) {
+                resultMessage.textContent = message;
+                resultMessage.className = 'result-message ' + type;
+            }
+            
+            // 输入事件监听
+            chipNoiseInput.addEventListener('input', calculateNoise);
+            transducerImpedanceInput.addEventListener('input', calculateNoise);
+            
+            // 初始计算
+            calculateNoise();
+        });
+    </script>
+</body>
+</html>
